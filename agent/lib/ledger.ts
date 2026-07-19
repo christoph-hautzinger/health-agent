@@ -1,4 +1,10 @@
-import type { BelegSidecar, BelegStatus, BelegType } from "./beleg_schema";
+import type {
+  BelegSidecar,
+  BelegStatus,
+  BelegType,
+  PaymentStatus,
+} from "./beleg_schema";
+import { PAYMENT_TRACKED_TYPES } from "./beleg_schema";
 import {
   applySelbstbehalt,
   estimateLineReimbursement,
@@ -14,6 +20,7 @@ export type LedgerFilter = {
   year?: number;
   type?: BelegType;
   status?: BelegStatus | BelegStatus[];
+  paymentStatus?: PaymentStatus;
   isHausarztPrimary?: boolean;
   excludeBlocked?: boolean;
 };
@@ -34,6 +41,9 @@ export function filterLedger(
         : [filter.status];
       if (!allowed.includes(data.status)) return false;
     }
+    if (filter.paymentStatus !== undefined) {
+      if (data.payment_status !== filter.paymentStatus) return false;
+    }
     if (filter.isHausarztPrimary !== undefined) {
       const primary =
         data.is_hausarzt_primary === true ||
@@ -46,6 +56,17 @@ export function filterLedger(
     if (filter.excludeBlocked && data.status === "blocked") return false;
     return true;
   });
+}
+
+export function listUnpaidInvoices(
+  entries: LedgerEntry[],
+  year?: number,
+): LedgerEntry[] {
+  const tracked = new Set<string>(PAYMENT_TRACKED_TYPES);
+  return filterLedger(entries, {
+    year,
+    paymentStatus: "unpaid",
+  }).filter((e) => tracked.has(e.data.type));
 }
 
 export function sumAmounts(entries: LedgerEntry[]): {

@@ -24,6 +24,18 @@ export const BelegStatusSchema = z.enum([
 
 export type BelegStatus = z.infer<typeof BelegStatusSchema>;
 
+export const PaymentStatusSchema = z.enum(["unpaid", "paid"]);
+
+export type PaymentStatus = z.infer<typeof PaymentStatusSchema>;
+
+/** Beleg types that track payment to provider (doctor/pharmacy/etc.). */
+export const PAYMENT_TRACKED_TYPES = [
+  "arzt_rechnung",
+  "medikament",
+  "hilfsmittel",
+  "heilpraktiker",
+] as const satisfies readonly BelegType[];
+
 export const BelegSidecarSchema = z.object({
   type: BelegTypeSchema,
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
@@ -34,6 +46,12 @@ export const BelegSidecarSchema = z.object({
   is_generikum: z.boolean().optional(),
   group_id: z.string().optional(),
   status: BelegStatusSchema,
+  payment_status: PaymentStatusSchema.optional(),
+  paid_at: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .optional(),
+  paid_amount_eur: z.number().nonnegative().optional(),
   needs_input: z.string().optional(),
   expected_reimbursement_eur: z.number().nonnegative().optional(),
   reimbursed_eur: z.number().nonnegative().optional(),

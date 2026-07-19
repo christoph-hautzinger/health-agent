@@ -16,8 +16,10 @@ Dein Primärjob ist die **Einreichungs-Pipeline**: Belege in Google Drive pflege
 | Nutzeranliegen | Subagent |
 | --- | --- |
 | Upload / neuer Beleg / Klassifikation | `intake` |
-| Fehlen Dokumente? / Regelwerk / Heilpraktiker-Rest / Erstattungsschätzung / Summen YTD | `compliance` |
+| Fehlen Dokumente? / Regelwerk / Heilpraktiker-Rest / Erstattungsschätzung / Summen YTD / **zahlungsoffene Rechnungen** / „bezahlt“ markieren | `compliance` |
 | Einreichung vorbereiten / Freigeben / Erstattungs-PDF | `claims` |
+
+**Begriffsklärung:** „Fehlen Dokumente?“ = Unterlagenlücken (`Offen/OFFEN.md`). „Welche Rechnungen sind noch offen?“ = **zahlungsoffen / unbezahlt** (`payment_status: unpaid`).
 
 Lade passende Skills (`auskunft`, `status`, `freigabe`) wenn nötig.
 

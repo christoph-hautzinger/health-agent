@@ -6,7 +6,8 @@ Eve-Agent für die **Nürnberger PKV (Hausarzttarif HAT6)** Einreichungs-Pipelin
 
 - Belege in Google Drive unter `Krankenkasse/` verwalten (Intake → Compliance → Claims)
 - Vollständigkeit prüfen (z. B. Überweisung vor Facharzt)
-- Auskunftsfragen beantworten (Heilpraktiker-Rest, Erstattungsschätzung, Hausarzt-Summen, fehlende Dokumente)
+- **Zahlungsstatus** tracken (`payment_status: unpaid|paid`) und zahlungsoffene Rechnungen listen
+- Auskunftsfragen beantworten (Heilpraktiker-Rest, Erstattungsschätzung, Hausarzt-Summen, fehlende Dokumente, unbezahlt)
 - Einreichungspakete vorbereiten — **Versand an die Nürnberger bleibt manuell** nach Slack-Freigabe
 
 ## Architektur (Least Privilege)
@@ -15,7 +16,7 @@ Eve-Agent für die **Nürnberger PKV (Hausarzttarif HAT6)** Einreichungs-Pipelin
 | --- | --- |
 | Root | nur Subagent-Delegation + Skills (keine Drive-Tools, Built-ins disabled) |
 | `intake` | `list_belege`, `read_beleg`, `write_sidecar`, `move_beleg` (nur Inbox) |
-| `compliance` | list/read, `move_beleg` (Inbox↔Bereit), `write_offen`, `refresh_offen`, `query_ledger`, `estimate_reimbursement` |
+| `compliance` | list/read, `move_beleg` (Inbox↔Bereit), `write_offen`, `refresh_offen`, `query_ledger`, `estimate_reimbursement`, `mark_paid` |
 | `claims` | list/read, `prepare_batch`, `finalize_batch` (Approval), `apply_erstattung` |
 
 Alle Dateipfade sind **relativ unter `Krankenkasse/`**. `..`, absolute Pfade und nicht allowlistete Roots werden abgelehnt (`agent/lib/paths.ts`).
@@ -36,6 +37,20 @@ Krankenkasse/
 ```
 
 Sidecar pro Beleg: `YYMMDD-anbieter-typ.yaml` neben der Datei.
+
+Wichtige Sidecar-Felder zur **Zahlung** (parallel zur Pipeline):
+
+- `payment_status`: `unpaid` \| `paid` (für `arzt_rechnung`, `medikament`, `hilfsmittel`, `heilpraktiker`)
+- `paid_at`, `paid_amount_eur` optional nach Markierung
+
+## Beispiel-Fragen
+
+- „Wieviel bekomme ich noch bei Heilpraktiker erstattet?“
+- „Wieviel Geld bekomme ich wahrscheinlich erstattet?“
+- „Wie hoch waren die Hausarztrechnungen dieses Jahr?“
+- „Fehlen Dokumente?“
+- „Welche Rechnungen sind noch offen?“ / unbezahlt
+- „Ich habe die Rechnung von Dr. X bezahlt“
 
 ## Setup
 
@@ -84,13 +99,6 @@ eve deploy           # Production
 ```
 
 Lade den Slack-Bot in deinen Channel und @mention ihn.
-
-## Beispiel-Fragen
-
-- „Wieviel bekomme ich noch bei Heilpraktiker erstattet?“
-- „Wieviel Geld bekomme ich wahrscheinlich erstattet?“
-- „Wie hoch waren die Hausarztrechnungen dieses Jahr?“
-- „Fehlen Dokumente?“
 
 ## Regeln
 
