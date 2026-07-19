@@ -1,0 +1,35 @@
+{
+  "name": "health-agent",
+  "version": "0.1.0",
+  "type": "module",
+  "imports": {
+    "#*": "./agent/*",
+    "#evals/*": "./evals/*"
+  },
+  "scripts": {
+    "build": "eve build",
+    "dev": "eve dev",
+    "start": "eve start",
+    "typecheck": "tsc",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "@vercel/connect": "0.4.0",
+    "ai": "^7.0.26",
+    "eve": "^0.25.2",
+    "yaml": "^2.8.0",
+    "zod": "4.4.3"
+  },
+  "devDependencies": {
+    "@types/node": "24.x",
+    "typescript": "7.0.2",
+    "vitest": "^3.2.4"
+  },
+  "overrides": {
+    "ai": "^7.0.26"
+  },
+  "engines": {
+    "node": "24.x"
+  }
+}
