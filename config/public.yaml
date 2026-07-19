@@ -1,0 +1,44 @@
+tarif: HAT6
+versicherer: NÜRNBERGER Krankenversicherung AG
+drive:
+  rootFolderName: Krankenkasse
+  allowedRoots:
+    - Vertrag
+    - Inbox
+    - Bereit
+    - Offen
+    - Batches
+    - Archiv
+belegTypen:
+  - arzt_rechnung
+  - medikament
+  - ueberweisung
+  - rezept
+  - hilfsmittel
+  - heilpraktiker
+  - erstattung_pdf
+  - sonstiges
+primaeraerzte:
+  - augen
+  - frauen
+  - kinder
+  - notfall
+  - hausarzt
+  - allgemeinmedizin
+  - internist_hausaerztlich
+caps:
+  heilpraktiker_rechnungsbetrag_eur_pa: 1000
+  selbstbehalt_eur_pa: 600
+saetze:
+  ambulant_ohne_hausarzt: 0.75
+  ambulant_mit_hausarzt_erstbehandlung: 1.0
+  heilpraktiker: 0.75
+  hilfsmittel: 0.75
+  medikament_generikum: 1.0
+  medikament_original: 0.75
+mail:
+  subjectTemplate: "Leistungsabrechnung {batchDate} – {versicherterName}"
+  anschreibenHinweise:
+    - Versichertennummer aus Secrets einsetzen
+    - Belegliste und Summen aus Batch übernehmen
+    - Versand manuell nach Freigabe

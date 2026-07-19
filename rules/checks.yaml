@@ -1,0 +1,53 @@
+tarif: HAT6
+selbstbehalt_eur_pa: 600
+
+heilpraktiker:
+  rate: 0.75
+  max_rechnungsbetrag_eur_pa: 1000
+  gebueh_required: true
+  psychotherapie_ausgeschlossen: true
+
+ambulant:
+  rate_default: 0.75
+  rate_with_hausarzt_primary: 1.0
+  ueberweisung_required_for_folge_facharzt: true
+  primaeraerzte:
+    - hausarzt
+    - allgemeinmedizin
+    - praktischer_arzt
+    - internist_hausaerztlich
+    - augen
+    - frauen
+    - kinder
+    - notfall
+    - bereitschaft
+
+medikamente:
+  rate_generikum: 1.0
+  rate_original: 0.75
+
+hilfsmittel:
+  rate: 0.75
+
+checks:
+  - id: facharzt_needs_ueberweisung
+    when:
+      type: arzt_rechnung
+      is_hausarzt_primary: false
+      specialty_not_in: primaeraerzte
+    require:
+      linked_type: ueberweisung
+    gap: "Überweisung des Hausarztes fehlt für Facharzt-Rechnung"
+
+  - id: medikament_group_complete
+    when:
+      type: medikament
+    require_group_members:
+      - rezept
+    gap: "Zur Medikamenten-Gruppe fehlt noch Rezept und/oder Kassenbon"
+
+  - id: heilpraktiker_cap
+    when:
+      type: heilpraktiker
+    track_ytd: heilpraktiker_rechnungsbetrag
+    gap: "Heilpraktiker-Jahreshöchstbetrag (1.000 EUR Rechnungsbetrag) erreicht oder überschritten"
