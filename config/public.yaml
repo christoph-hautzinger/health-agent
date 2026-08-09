@@ -1,14 +1,19 @@
 tarif: HAT6
 versicherer: NÜRNBERGER Krankenversicherung AG
+product: health-agent
+sor: airtable
 drive:
-  rootFolderName: Krankenkasse
+  rootFolderName: Health
+  rootEnv: HEALTH_DRIVE_ROOT_ID
   allowedRoots:
     - Vertrag
     - Inbox
-    - Bereit
-    - Offen
-    - Batches
-    - Archiv
+    - Belege
+    - Einreichungen
+airtable:
+  baseEnv: AIRTABLE_BASE_ID
+  tokenEnv: AIRTABLE_API_KEY
+  schemaFile: config/airtable.yaml
 belegTypen:
   - arzt_rechnung
   - medikament

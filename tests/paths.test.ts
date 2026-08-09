@@ -1,59 +1,44 @@
 import { describe, expect, it } from "vitest";
 import {
   PathEscapeError,
-  resolveKrankenkassePath,
+  resolveHealthPath,
   assertUnderRoots,
-  sidecarPathFor,
 } from "../agent/lib/paths";
 
-describe("resolveKrankenkassePath", () => {
+describe("resolveHealthPath", () => {
   it("accepts normal relative paths", () => {
-    expect(resolveKrankenkassePath("Inbox/scan.pdf")).toBe("Inbox/scan.pdf");
-    expect(resolveKrankenkassePath("Batches/Entwurf/2026-03-12")).toBe(
-      "Batches/Entwurf/2026-03-12",
+    expect(resolveHealthPath("Inbox/scan.pdf")).toBe("Inbox/scan.pdf");
+    expect(resolveHealthPath("Belege/2026/a.pdf")).toBe("Belege/2026/a.pdf");
+    expect(resolveHealthPath("Einreichungen/2026-03-12")).toBe(
+      "Einreichungen/2026-03-12",
     );
   });
 
   it("rejects parent traversal", () => {
-    expect(() => resolveKrankenkassePath("../etc/passwd")).toThrow(
+    expect(() => resolveHealthPath("../etc/passwd")).toThrow(PathEscapeError);
+    expect(() => resolveHealthPath("Inbox/../../secret")).toThrow(
       PathEscapeError,
     );
-    expect(() => resolveKrankenkassePath("Inbox/../../secret")).toThrow(
-      PathEscapeError,
-    );
-    expect(() =>
-      resolveKrankenkassePath("Batches/../Vertrag/../../../x"),
-    ).toThrow(PathEscapeError);
   });
 
   it("rejects absolute and URL paths", () => {
-    expect(() => resolveKrankenkassePath("/etc/passwd")).toThrow(
+    expect(() => resolveHealthPath("/etc/passwd")).toThrow(PathEscapeError);
+    expect(() => resolveHealthPath("https://evil.example/a")).toThrow(
       PathEscapeError,
     );
-    expect(() => resolveKrankenkassePath("https://evil.example/a")).toThrow(
-      PathEscapeError,
-    );
-    expect(() => resolveKrankenkassePath("~/.ssh/id_rsa")).toThrow(
-      PathEscapeError,
-    );
+    expect(() => resolveHealthPath("~/.ssh/id_rsa")).toThrow(PathEscapeError);
   });
 
   it("rejects non-allowlisted roots", () => {
-    expect(() => resolveKrankenkassePath("Secrets/key.yaml")).toThrow(
+    expect(() => resolveHealthPath("Secrets/key.yaml")).toThrow(
       PathEscapeError,
     );
+    expect(() => resolveHealthPath("Bereit/x.pdf")).toThrow(PathEscapeError);
   });
 
   it("assertUnderRoots enforces tool scopes", () => {
-    const p = resolveKrankenkassePath("Inbox/a.pdf");
-    expect(() => assertUnderRoots(p, ["Bereit"])).toThrow(PathEscapeError);
+    const p = resolveHealthPath("Inbox/a.pdf");
+    expect(() => assertUnderRoots(p, ["Belege"])).toThrow(PathEscapeError);
     expect(() => assertUnderRoots(p, ["Inbox"])).not.toThrow();
-  });
-
-  it("sidecarPathFor maps beleg to yaml", () => {
-    expect(sidecarPathFor("Inbox/260312-dr-x-arzt-rechnung.pdf")).toBe(
-      "Inbox/260312-dr-x-arzt-rechnung.yaml",
-    );
-    expect(sidecarPathFor("Inbox/foo.yaml")).toBe("Inbox/foo.yaml");
   });
 });

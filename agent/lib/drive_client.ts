@@ -1,13 +1,9 @@
 import { connect } from "@vercel/connect/eve";
-import { parse as parseYaml, stringify as stringifyYaml } from "yaml";
 import {
   assertUnderRoots,
-  resolveKrankenkassePath,
-  sidecarPathFor,
+  resolveHealthPath,
   type AllowedRoot,
 } from "./paths";
-import { BelegSidecarSchema, type BelegSidecar, YtdSchema } from "./beleg_schema";
-import type { LedgerEntry } from "./ledger";
 
 const DRIVE_API = "https://www.googleapis.com/drive/v3";
 const UPLOAD_API = "https://www.googleapis.com/upload/drive/v3";
@@ -17,23 +13,18 @@ export function driveAuth() {
     process.env.GOOGLE_DRIVE_CONNECTOR ?? "google/health-agent-drive";
   return connect({
     connector,
-    // User-scoped: Slack caller authorizes their Drive.
     tokenParams: {
-      scopes: [
-        "https://www.googleapis.com/auth/drive.file",
-      ],
+      scopes: ["https://www.googleapis.com/auth/drive.file"],
     },
   });
 }
 
 export type ToolCtx = {
-  // Structural match for eve ToolContext.getToken / requireAuth
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   getToken: (provider: any, options?: any) => Promise<{ token: string }>;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   requireAuth?: (provider: any) => never;
 };
-
 
 async function driveFetch(
   ctx: ToolCtx,
@@ -56,10 +47,11 @@ async function driveFetch(
 }
 
 function rootFolderId(): string {
-  const id = process.env.KRANKENKASSE_FOLDER_ID;
+  const id =
+    process.env.HEALTH_DRIVE_ROOT_ID ?? process.env.KRANKENKASSE_FOLDER_ID;
   if (!id) {
     throw new Error(
-      "KRANKENKASSE_FOLDER_ID fehlt. Bitte Drive-Root-Ordner-ID setzen.",
+      "HEALTH_DRIVE_ROOT_ID fehlt. Bitte Drive-Root-Ordner-ID (Health/) setzen.",
     );
   }
   return id;
@@ -90,12 +82,12 @@ async function listChildren(
   return json.files ?? [];
 }
 
-/** Walk relative path segments under Krankenkasse root; return folder/file id. */
+/** Walk relative path segments under Health root; return folder/file id. */
 export async function resolveDriveId(
   ctx: ToolCtx,
   relativePath: string,
 ): Promise<{ id: string; name: string; mimeType?: string }> {
-  const resolved = resolveKrankenkassePath(relativePath);
+  const resolved = resolveHealthPath(relativePath);
   const segments = resolved.split("/");
   let parentId = rootFolderId();
   let current: DriveFile | undefined;
@@ -104,7 +96,9 @@ export async function resolveDriveId(
     const children = await listChildren(ctx, parentId);
     current = children.find((c) => c.name === seg);
     if (!current) {
-      throw new Error(`Pfad nicht gefunden in Drive: ${resolved} (fehlt: ${seg})`);
+      throw new Error(
+        `Pfad nicht gefunden in Drive: ${resolved} (fehlt: ${seg})`,
+      );
     }
     parentId = current.id;
   }
@@ -119,7 +113,7 @@ export async function ensureFolder(
   ctx: ToolCtx,
   relativeFolderPath: string,
 ): Promise<string> {
-  const resolved = resolveKrankenkassePath(relativeFolderPath);
+  const resolved = resolveHealthPath(relativeFolderPath);
   const segments = resolved.split("/");
   let parentId = rootFolderId();
 
@@ -163,16 +157,15 @@ async function createFolder(
   return (await res.json()) as DriveFile;
 }
 
-export async function listBelege(
+export async function listDriveFiles(
   ctx: ToolCtx,
   relativeDir: string,
 ): Promise<Array<{ path: string; id: string; name: string }>> {
-  const resolved = resolveKrankenkassePath(relativeDir);
+  const resolved = resolveHealthPath(relativeDir);
   const { id } = await resolveDriveId(ctx, resolved);
   const children = await listChildren(ctx, id);
   return children
     .filter((c) => c.mimeType !== "application/vnd.google-apps.folder")
-    .filter((c) => !c.name.endsWith(".yaml") && !c.name.endsWith(".yml"))
     .map((c) => ({
       path: `${resolved}/${c.name}`,
       id: c.id,
@@ -180,11 +173,14 @@ export async function listBelege(
     }));
 }
 
+/** @deprecated alias — prefer listDriveFiles */
+export const listBelege = listDriveFiles;
+
 export async function readTextFile(
   ctx: ToolCtx,
   relativePath: string,
 ): Promise<string> {
-  const resolved = resolveKrankenkassePath(relativePath);
+  const resolved = resolveHealthPath(relativePath);
   const { id } = await resolveDriveId(ctx, resolved);
   const res = await driveFetch(ctx, `/files/${id}?alt=media`);
   if (!res.ok) {
@@ -199,7 +195,7 @@ export async function writeTextFile(
   content: string,
   mimeType = "text/plain; charset=utf-8",
 ): Promise<{ path: string; id: string }> {
-  const resolved = resolveKrankenkassePath(relativePath);
+  const resolved = resolveHealthPath(relativePath);
   const parts = resolved.split("/");
   const fileName = parts.pop()!;
   const parentRel = parts.join("/");
@@ -207,7 +203,6 @@ export async function writeTextFile(
     ? await ensureFolder(ctx, parentRel)
     : rootFolderId();
 
-  // Update if exists
   const siblings = await listChildren(ctx, parentId);
   const existing = siblings.find((s) => s.name === fileName);
   const auth = driveAuth();
@@ -263,22 +258,21 @@ export async function writeTextFile(
   return { path: resolved, id: json.id };
 }
 
-export async function moveBeleg(
+export async function moveDriveFile(
   ctx: ToolCtx,
   fromRelative: string,
   toDirRelative: string,
   allowedFrom: readonly AllowedRoot[],
   allowedTo: readonly AllowedRoot[],
-): Promise<{ from: string; to: string }> {
-  const from = resolveKrankenkassePath(fromRelative);
-  const toDir = resolveKrankenkassePath(toDirRelative);
+): Promise<{ from: string; to: string; id: string }> {
+  const from = resolveHealthPath(fromRelative);
+  const toDir = resolveHealthPath(toDirRelative);
   assertUnderRoots(from, allowedFrom);
   assertUnderRoots(toDir, allowedTo);
 
   const file = await resolveDriveId(ctx, from);
   const destFolderId = await ensureFolder(ctx, toDir);
 
-  // Get current parents
   const metaRes = await driveFetch(
     ctx,
     `/files/${file.id}?fields=parents,name`,
@@ -302,138 +296,22 @@ export async function moveBeleg(
     throw new Error(`move failed: ${res.status} ${await res.text()}`);
   }
 
-  // Move sidecar if present
-  try {
-    const sideFrom = sidecarPathFor(from);
-    const side = await resolveDriveId(ctx, sideFrom);
-    const sideMetaRes = await driveFetch(
-      ctx,
-      `/files/${side.id}?fields=parents,name`,
-    );
-    const sideMeta = (await sideMetaRes.json()) as { parents?: string[] };
-    await fetch(
-      `${DRIVE_API}/files/${side.id}?addParents=${destFolderId}&removeParents=${(sideMeta.parents ?? []).join(",")}&fields=id`,
-      {
-        method: "PATCH",
-        headers: { authorization: `Bearer ${token}` },
-      },
-    );
-  } catch {
-    // no sidecar — ok
-  }
-
-  return { from, to: `${toDir}/${meta.name}` };
+  return { from, to: `${toDir}/${meta.name}`, id: file.id };
 }
 
-export async function writeSidecar(
-  ctx: ToolCtx,
-  belegRelativePath: string,
-  sidecar: BelegSidecar,
-): Promise<{ path: string }> {
-  const parsed = BelegSidecarSchema.parse(sidecar);
-  const path = sidecarPathFor(belegRelativePath);
-  assertUnderRoots(path, ["Inbox", "Bereit", "Batches", "Archiv", "Offen"]);
-  await writeTextFile(ctx, path, stringifyYaml(parsed), "text/yaml; charset=utf-8");
-  return { path };
-}
-
-export async function readSidecar(
-  ctx: ToolCtx,
-  belegOrSidecarRelative: string,
-): Promise<{ path: string; data: BelegSidecar }> {
-  const path = sidecarPathFor(belegOrSidecarRelative);
-  const text = await readTextFile(ctx, path);
-  const data = BelegSidecarSchema.parse(parseYaml(text));
-  return { path, data };
-}
-
-export async function loadLedgerFromDirs(
-  ctx: ToolCtx,
-  dirs: string[],
-): Promise<LedgerEntry[]> {
-  const entries: LedgerEntry[] = [];
-  for (const dir of dirs) {
-    const resolved = resolveKrankenkassePath(dir);
-    let folderId: string;
-    try {
-      folderId = (await resolveDriveId(ctx, resolved)).id;
-    } catch {
-      continue;
-    }
-    const children = await listChildren(ctx, folderId);
-    for (const c of children) {
-      if (!c.name.endsWith(".yaml") && !c.name.endsWith(".yml")) continue;
-      const path = `${resolved}/${c.name}`;
-      try {
-        const text = await readTextFile(ctx, path);
-        const data = BelegSidecarSchema.parse(parseYaml(text));
-        entries.push({ path, data });
-      } catch {
-        // skip invalid
-      }
-    }
-  }
-  return entries;
-}
-
-export async function readYtd(
-  ctx: ToolCtx,
-  year = new Date().getFullYear(),
-): Promise<ReturnType<typeof YtdSchema.parse>> {
-  try {
-    const text = await readTextFile(ctx, "Offen/ytd.yaml");
-    return YtdSchema.parse(parseYaml(text));
-  } catch {
-    return YtdSchema.parse({
-      year,
-      heilpraktiker_rechnungsbetrag_eur: 0,
-      selbstbehalt_verbraucht_eur: 0,
-    });
-  }
-}
-
-export async function writeYtd(
-  ctx: ToolCtx,
-  ytd: ReturnType<typeof YtdSchema.parse>,
-): Promise<void> {
-  await ensureFolder(ctx, "Offen");
-  await writeTextFile(
-    ctx,
-    "Offen/ytd.yaml",
-    stringifyYaml(YtdSchema.parse(ytd)),
-    "text/yaml; charset=utf-8",
-  );
-}
-
-export async function writeOffenMd(ctx: ToolCtx, markdown: string): Promise<void> {
-  await ensureFolder(ctx, "Offen");
-  await writeTextFile(ctx, "Offen/OFFEN.md", markdown, "text/markdown; charset=utf-8");
-}
+/** @deprecated alias */
+export const moveBeleg = moveDriveFile;
 
 export async function bootstrapDriveTree(ctx: ToolCtx): Promise<string[]> {
+  const year = String(new Date().getFullYear());
   const folders = [
     "Vertrag",
     "Inbox",
-    "Bereit",
-    "Offen",
-    "Batches",
-    "Batches/Entwurf",
-    "Batches/Eingereicht",
-    "Batches/Erstattet",
-    "Archiv",
+    `Belege/${year}`,
+    "Einreichungen",
   ];
   for (const f of folders) {
     await ensureFolder(ctx, f);
   }
-  await writeOffenMd(
-    ctx,
-    "# Offen\n\nKeine offenen Lücken.\n",
-  );
-  await writeYtd(ctx, {
-    year: new Date().getFullYear(),
-    heilpraktiker_rechnungsbetrag_eur: 0,
-    selbstbehalt_verbraucht_eur: 0,
-    updated_at: new Date().toISOString(),
-  });
   return folders;
 }

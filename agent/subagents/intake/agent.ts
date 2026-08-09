@@ -2,6 +2,6 @@ import { defineAgent } from "eve";
 
 export default defineAgent({
   description:
-    "Classify new receipts, rename to YYMMDD-provider-type, write YAML sidecars under Inbox/, and ask when uncertain. Use for uploads and new belege.",
+    "Scan Drive Inbox, create Airtable Beleg records with Drive file IDs, classify types, and link to Vorgänge. Use for new uploads.",
   model: "anthropic/claude-sonnet-4.5",
 });

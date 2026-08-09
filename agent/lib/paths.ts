@@ -1,11 +1,9 @@
-/** Allowed top-level folders under Krankenkasse/. */
+/** Allowed top-level folders under Health/ (Drive blob store). */
 export const ALLOWED_ROOTS = [
   "Vertrag",
   "Inbox",
-  "Bereit",
-  "Offen",
-  "Batches",
-  "Archiv",
+  "Belege",
+  "Einreichungen",
 ] as const;
 
 export type AllowedRoot = (typeof ALLOWED_ROOTS)[number];
@@ -18,10 +16,10 @@ export class PathEscapeError extends Error {
 }
 
 /**
- * Resolve a model-supplied relative path under Krankenkasse/.
+ * Resolve a model-supplied relative path under Health/.
  * Rejects `..`, absolute paths, URLs, and any escape outside the allowlist.
  */
-export function resolveKrankenkassePath(relativePath: string): string {
+export function resolveHealthPath(relativePath: string): string {
   if (typeof relativePath !== "string" || relativePath.trim() === "") {
     throw new PathEscapeError("Pfad fehlt oder ist leer.");
   }
@@ -66,6 +64,9 @@ export function resolveKrankenkassePath(relativePath: string): string {
   return segments.join("/");
 }
 
+/** @deprecated Use resolveHealthPath — alias kept for gradual renames. */
+export const resolveKrankenkassePath = resolveHealthPath;
+
 /** Assert path is under one of the given top-level roots. */
 export function assertUnderRoots(
   resolvedRelative: string,
@@ -77,13 +78,4 @@ export function assertUnderRoots(
       `Pfad unerlaubt für dieses Tool (erwartet ${roots.join("|")}): ${resolvedRelative}`,
     );
   }
-}
-
-export function sidecarPathFor(belegRelativePath: string): string {
-  const resolved = resolveKrankenkassePath(belegRelativePath);
-  if (resolved.endsWith(".yaml") || resolved.endsWith(".yml")) {
-    return resolved;
-  }
-  const withoutExt = resolved.replace(/\.[^./]+$/, "");
-  return `${withoutExt}.yaml`;
 }
