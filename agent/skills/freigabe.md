@@ -1,9 +1,9 @@
 ---
-description: Use when the user wants to prepare a submission batch or approve/finalize sending documents to Nürnberger.
+description: Use when preparing or approving a Krankenkasse submission package (Einreichung).
 ---
 
-Delegiere an `claims`.
+Delegiere an `krankenkasse`.
 
-1. `prepare_batch` → Zusammenfassung in Slack
-2. Auf Freigabe warten (`finalize_batch` braucht Approval)
-3. Nach Freigabe: Anschreiben + Dateiliste posten; Nutzer sendet die Mail **manuell**
+- `prepare_einreichung` erzeugt Entwurf + Drive-Artefakte
+- `finalize_einreichung` braucht menschliche Freigabe (`approval`) — kein Auto-Mail
+- Danach Anschreiben manuell an die Nürnberger senden

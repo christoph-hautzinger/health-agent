@@ -1,0 +1,135 @@
+# Airtable Base `health` — field mapping for typed tools.
+# Create these tables/fields in Airtable (or rename to match).
+# Authority for Überweisung gaps remains in repo HAT6 code, not Planregel hints.
+
+baseEnv: AIRTABLE_BASE_ID
+tokenEnv: AIRTABLE_API_KEY
+
+tables:
+  Planregel:
+    name: Planregel
+    fields:
+      name: Name
+      cadenceMonths: CadenceMonths
+      fachrichtung: Fachrichtung
+      aktiv: Aktiv
+      leadDays: LeadDays
+      hintBrauchtUeberweisung: HintBrauchtUeberweisung
+
+  Vorgang:
+    name: Vorgang
+    fields:
+      title: Title
+      status: Status
+      planregel: Planregel
+      faelligVon: FaelligVon
+      faelligBis: FaelligBis
+      jahr: Jahr
+      notes: Notes
+
+  Termin:
+    name: Termin
+    fields:
+      vorgang: Vorgang
+      status: Status
+      datum: Datum
+      anbieter: Anbieter
+      notes: Notes
+
+  Beleg:
+    name: Beleg
+    fields:
+      type: Type
+      driveFileId: DriveFileId
+      drivePath: DrivePath
+      date: Date
+      provider: Provider
+      specialty: Specialty
+      isHausarztPrimary: IsHausarztPrimary
+      vorgang: Vorgang
+      needsInput: NeedsInput
+      notes: Notes
+
+  Rechnung:
+    name: Rechnung
+    fields:
+      beleg: Beleg
+      termine: Termine
+      amountEur: AmountEur
+      status: Status
+      paymentStatus: PaymentStatus
+      paidAt: PaidAt
+      paidAmountEur: PaidAmountEur
+      expectedReimbursementEur: ExpectedReimbursementEur
+      reimbursedEur: ReimbursedEur
+      isGenerikum: IsGenerikum
+      specialty: Specialty
+      isHausarztPrimary: IsHausarztPrimary
+      provider: Provider
+      date: Date
+      type: Type
+
+  Ueberweisung:
+    name: Ueberweisung
+    fields:
+      beleg: Beleg
+      vorgang: Vorgang
+      date: Date
+      provider: Provider
+
+  Luecke:
+    name: Luecke
+    fields:
+      gapType: GapType
+      message: Message
+      status: Status
+      vorgang: Vorgang
+      beleg: Beleg
+      rechnung: Rechnung
+
+  Einreichung:
+    name: Einreichung
+    fields:
+      batchDate: BatchDate
+      status: Status
+      rechnungen: Rechnungen
+      anschreibenDriveFileId: AnschreibenDriveFileId
+      checklisteDriveFileId: ChecklisteDriveFileId
+      folderDrivePath: FolderDrivePath
+
+  TarifJahr:
+    name: TarifJahr
+    fields:
+      year: Year
+      heilpraktikerYtdEur: HeilpraktikerYtdEur
+      selbstbehaltVerbrauchtEur: SelbstbehaltVerbrauchtEur
+      updatedAt: UpdatedAt
+
+seedPlanregeln:
+  - name: Kontrolle Hausarzt
+    cadenceMonths: 3
+    fachrichtung: hausarzt
+    leadDays: 21
+  - name: Augen-Checkup
+    cadenceMonths: 12
+    fachrichtung: augen
+    leadDays: 30
+    hintBrauchtUeberweisung: true
+  - name: Kardiologe-Checkup
+    cadenceMonths: 12
+    fachrichtung: kardiologie
+    leadDays: 30
+    hintBrauchtUeberweisung: true
+  - name: Zahnarzt
+    cadenceMonths: 12
+    fachrichtung: zahnarzt
+    leadDays: 30
+  - name: Allgemeiner Checkup
+    cadenceMonths: 36
+    fachrichtung: hausarzt
+    leadDays: 45
+  - name: Hautkrebs-Screening
+    cadenceMonths: 12
+    fachrichtung: dermatologie
+    leadDays: 30
+    hintBrauchtUeberweisung: true

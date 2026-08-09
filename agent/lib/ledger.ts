@@ -14,6 +14,9 @@ import {
 export type LedgerEntry = {
   path: string;
   data: BelegSidecar;
+  rechnungId?: string;
+  belegId?: string;
+  vorgangId?: string;
 };
 
 export type LedgerFilter = {

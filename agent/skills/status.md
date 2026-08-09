@@ -1,9 +1,9 @@
 ---
-description: Use when the user asks about status, missing documents, open gaps, or whether the pipeline is ready to submit.
+description: Use for overview of due medical processes, missing appointments, open gaps, unpaid invoices, or submission-ready claims.
 ---
 
-Delegiere an `compliance`.
+Für Vorgänge/Termine ohne Termin → `planner` (`planner_digest` / Materialisierung).
 
-1. Bei Bedarf `refresh_offen` ausführen lassen.
-2. `Offen/OFFEN.md` bzw. Tool-Ergebnis zusammenfassen.
-3. Kurz sagen, was einreichbar ist und was fehlt.
+Für Lücken, Zahlung, Einreichbarkeit → `krankenkasse`.
+
+Kompakten Status zurückgeben: fällig, ohne Termin, offene Lücken, zahlungsoffen, einreichbar.
