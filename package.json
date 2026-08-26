@@ -15,19 +15,19 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "@vercel/connect": "0.4.0",
-    "ai": "^7.0.26",
-    "eve": "^0.25.2",
-    "yaml": "^2.8.0",
+    "@vercel/connect": "2.0.0",
+    "ai": "^7.0.79",
+    "eve": "^0.45.0",
+    "yaml": "^2.9.0",
     "zod": "4.4.3"
   },
   "devDependencies": {
     "@types/node": "24.x",
     "typescript": "7.0.2",
-    "vitest": "^3.2.4"
+    "vitest": "^4.1.11"
   },
   "overrides": {
-    "ai": "^7.0.26"
+    "ai": "^7.0.79"
   },
   "engines": {
     "node": "24.x"
