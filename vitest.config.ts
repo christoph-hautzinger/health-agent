@@ -7,7 +7,7 @@ export default defineConfig({
   },
   resolve: {
     alias: {
-      "#": path.resolve(__dirname, "agent"),
+      "#": path.resolve(import.meta.dirname, "agent"),
     },
   },
 });
